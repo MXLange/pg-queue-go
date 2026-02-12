@@ -1,0 +1,92 @@
+x-worker-common: &worker-common
+  build:
+    context: .
+    dockerfile: Dockerfile.worker
+  depends_on:
+    postgres:
+      condition: service_healthy
+  environment:
+    DATABASE_URL: postgres://pgqueue:pgqueue@postgres:5432/pgqueue?sslmode=disable&pool_max_conns=10
+  volumes:
+    - ./logs:/app/logs
+  cpus: 0.5
+  mem_limit: 350m
+
+x-sender-common: &sender-common
+  build:
+    context: .
+    dockerfile: Dockerfile.sender
+  depends_on:
+    postgres:
+      condition: service_healthy
+  environment:
+    DATABASE_URL: postgres://pgqueue:pgqueue@postgres:5432/pgqueue?sslmode=disable&pool_max_conns=10
+  volumes:
+    - ./logs:/app/logs
+    - ./configs/postgresql.conf:/etc/postgresql.conf:ro
+  cpus: 3.0
+  mem_limit: 200m
+
+services:
+  postgres:
+    image: postgres:latest
+    container_name: pg-queue-postgres-stress
+    restart: unless-stopped
+    command: ["postgres", "-c", "max_connections=300"]
+    environment:
+      POSTGRES_DB: pgqueue
+      POSTGRES_USER: pgqueue
+      POSTGRES_PASSWORD: pgqueue
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgqueue_data_v18:/var/lib/postgresql
+      - pgqueue_stress_data:/var/lib/postgresql
+      - ./db/db.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U pgqueue -d pgqueue"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  worker-1:
+    <<: *worker-common
+
+  worker-2:
+    <<: *worker-common
+
+  worker-3:
+    <<: *worker-common
+
+  sender-1:
+    <<: *sender-common
+
+  sender-2:
+    <<: *sender-common
+
+  sender-3:
+    <<: *sender-common
+
+  sender-4:
+    <<: *sender-common
+
+  sender-5:
+    <<: *sender-common
+
+  sender-6:
+    <<: *sender-common
+
+  sender-7:
+    <<: *sender-common
+
+  sender-8:
+    <<: *sender-common
+
+  sender-9:
+    <<: *sender-common
+
+  sender-10:
+    <<: *sender-common
+
+volumes:
+  pgqueue_stress_data:
